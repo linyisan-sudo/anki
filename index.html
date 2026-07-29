@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anki 單字卡 - 隨機分組練習</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --muted: #94a3b8;
+      --text: #f8fafc;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #fb7185;
+      --border: #334155;
+      --shadow: 0 20px 40px rgba(0,0,0,.25);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px; }
+    .hero { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      flex-wrap: wrap;
+      gap: 14px; 
+      margin-bottom: 24px; 
+    }
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.1; }
+    .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      transition: all 0.2s ease;
+    }
+    .download-link:hover {
+      background: var(--accent);
+      color: #062033;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
+    .download-link.secondary {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .download-link.secondary:hover {
+      background: var(--border);
+      color: #fff;
+    }
+    .sub { color: var(--muted); line-height: 1.7; max-width: 920px; }
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: rgba(17,24,39,.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      backdrop-filter: blur(8px);
+      margin-bottom: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 20px; }
+    .help { font-size: 14px; color: var(--muted); line-height: 1.7; }
+    textarea, input, select {
+      width: 100%;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font: inherit;
+    }
+    .btns, .controls, .review-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+    button, .file-label {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      font: inherit;
+      transition: .18s transform ease, .18s opacity ease, .18s background ease;
+    }
+    button:hover, .file-label:hover { transform: translateY(-1px); }
+    button.primary { background: var(--accent); color: #062033; font-weight: 700; }
+    button.good { background: var(--accent-2); color: #052e16; font-weight: 700; }
+    button.danger { background: var(--danger); color: #3a0413; font-weight: 700; }
+    button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    input[type="file"] { display: none; }
+    .status { margin-top: 10px; min-height: 24px; font-size: 14px; color: var(--muted); }
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 700px) {
+      .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .review-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bookmark-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    .stat .label { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+    .stat .value { font-size: 24px; font-weight: 800; }
+    .viewer { display: grid; gap: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+    .progress-panel { display: grid; gap: 10px; }
+    .progress-text { font-size: 14px; color: var(--muted); }
+    .progress-bar {
+      width: 100%; height: 12px; border-radius: 999px; background: #0b1220;
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width .25s ease; }
+    .flashcard-wrap { perspective: 1200px; }
+    .flashcard {
+      position: relative;
+      min-height: 420px;
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform .6s ease;
+      cursor: pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, rgba(56,189,248,.12), rgba(17,24,39,.96));
+      box-shadow: var(--shadow);
+      padding: 28px;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .back {
+      transform: rotateY(180deg);
+      background: linear-gradient(160deg, rgba(34,197,94,.12), rgba(17,24,39,.96));
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      margin-bottom: 14px;
+      background: rgba(15,23,42,.65);
+    }
+    .audio-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; min-height: 22px; }
+    .tts-btn { padding: 7px 10px; border-radius: 999px; font-size: 12px; background: rgba(56,189,248,.12); }
+    .front-text { font-size: clamp(26px, 4vw, 40px); font-weight: 800; line-height: 1.3; width: 100%; }
+    .back-text { font-size: clamp(16px, 2vw, 20px); line-height: 1.8; overflow-y: auto; width: 100%; max-height: 320px; }
+    .card-html { white-space: normal; line-height: 1.8; width: 100%; }
+    .card-html .line { margin-bottom: 8px; }
+    .card-html .line:last-child { margin-bottom: 0; }
+    
+    /* 第一列：評分按鈕 (Again, Hard, Good, Easy) */
+    .review-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    /* 第二列：收藏與管理按鈕 */
+    .bookmark-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    
+    .review-btn { font-weight: 700; padding: 12px 10px; }
+    .again { background: #7f1d1d; color: #fff; }
+    .hard { background: #78350f; color: #fff; }
+    .good-score { background: #14532d; color: #fff; }
+    .easy { background: #0f766e; color: #fff; }
+    .flagged { background: #1d4ed8; color: #fff; }
+    code { word-break: break-all; }
+    kbd {
+      background: #0b1220; border: 1px solid var(--border); border-bottom-width: 3px;
+      border-radius: 8px; padding: 2px 6px; font-size: 12px;
+    }
+    .plan-group { display: grid; gap: 10px; margin-top: 14px; }
+    .plan-group label { font-size: 14px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Anki 單字卡</h1>
+      <div class="hero-links">
+        <a href="https://drive.google.com/file/d/1Ao-r3ZmKhrxZhNg2KxD5dmQRNouc4qFN/view?usp=drive_link" target="_blank" rel="noopener noreferrer" class="download-link secondary">
+          📖 簡易使用說明
+        </a>
+        <a href="https://drive.google.com/uc?export=download&id=1jguDNpL_wepSjzJD8V6ekKVKJOaobbI_" class="download-link">
+          📥 下載：高中英文單字詞彙表
+        </a>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div>
+        <aside class="panel">
+          <h2>匯入資料</h2>
+          <div class="help">
+            支援 <strong>CSV</strong>、<strong>TSV</strong>、<strong>JSON</strong>。<br>
+            快捷鍵：<kbd>←</kbd> 上一張、<kbd>→</kbd> 下一張、<kbd>空白</kbd> 翻面、<kbd>1</kbd> Again、<kbd>2</kbd> Hard、<kbd>3</kbd> Good、<kbd>4</kbd> Easy、<kbd>5</kbd> 收藏。
+          </div>
+
+          <div class="btns" style="margin-top: 18px;">
+            <label class="file-label primary" for="fileInput" style="text-align: center; width: 100%;">讀取檔案</label>
+            <input id="fileInput" type="file" accept=".txt,.tsv,.csv,.json" />
+            <button class="danger" id="clearBtn" style="width: 100%;">清空資料</button>
+          </div>
+
+          <div class="status" id="status">尚未匯入資料。</div>
+        </aside>
+
+        <!-- 隨機分組練習面板 -->
+        <aside class="panel">
+          <h2>隨機分組學習計畫</h2>
+          <div class="help">將所有單字隨機平均拆分至指定天數，每天不重複，並自動納入需加強的 Hard / Again 單字。</div>
+          <div class="plan-group">
+            <label for="planDaysSelect">選擇計畫天數：</label>
+            <select id="planDaysSelect">
+              <option value="30">30 天學習計畫</option>
+              <option value="60">60 天學習計畫</option>
+              <option value="90">90 天學習計畫</option>
+            </select>
+            <button class="primary" id="generatePlanBtn">生成 / 重置分組計畫</button>
+          </div>
+          <div class="plan-group" style="margin-top: 10px;">
+            <label for="currentDaySelect">選擇學習天數：</label>
+            <select id="currentDaySelect" disabled>
+              <option value="">請先生成計畫</option>
+            </select>
+            <button id="loadDayBtn" disabled>開始今日學習</button>
+          </div>
+        </aside>
+      </div>
+
+      <main class="panel viewer">
+        <div class="dashboard">
+          <div class="stat"><div class="label">卡片總數</div><div class="value" id="countStat">0</div></div>
+          <div class="stat"><div class="label">當前進度</div><div class="value" id="indexStat">0 / 0</div></div>
+          <div class="stat"><div class="label">不熟字卡 (Hard/Again)</div><div class="value" id="flaggedStat">0</div></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="controls">
+            <button id="prevBtn">上一張</button>
+            <button class="good" id="flipBtn">翻面</button>
+            <button id="nextBtn">下一張</button>
+            <button id="shuffleBtn">洗牌</button>
+            <button id="restartBtn">重新開始本天</button>
+            <button id="studyFlaggedBtn">複習不熟字卡</button>
+          </div>
+        </div>
+
+        <div class="progress-panel">
+          <div class="progress-text" id="progressText">剩下卡片數量：0 / 0</div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="review-stats">
+            <span>Again: <strong id="againCount">0</strong></span>
+            <span>Hard: <strong id="hardCount">0</strong></span>
+            <span>Good: <strong id="goodCount">0</strong></span>
+            <span>Easy: <strong id="easyCount">0</strong></span>
+          </div>
+        </div>
+
+        <div class="flashcard-wrap">
+          <div class="flashcard" id="flashcard">
+            <section class="face front">
+              <div class="tag">正面 / Front</div>
+              <div class="audio-bar" id="frontAudioBar"></div>
+              <div class="front-text" id="frontText">尚未載入卡片</div>
+            </section>
+            <section class="face back">
+              <div class="tag">背面 / Back</div>
+              <div class="audio-bar" id="backAudioBar"></div>
+              <div class="back-text" id="backText">匯入資料後，這裡會顯示解釋、搭配詞、例句和翻譯。</div>
+            </section>
+          </div>
+        </div>
+
+        <!-- 第一列：評分按鈕 -->
+        <div class="review-actions" id="reviewActions">
+          <button class="review-btn again" id="againBtn">Again</button>
+          <button class="review-btn hard" id="hardBtn">Hard</button>
+          <button class="review-btn good-score" id="goodBtn">Good</button>
+          <button class="review-btn easy" id="easyBtn">Easy</button>
+        </div>
+
+        <!-- 第二列：獨立的收藏與取消收藏按鈕 -->
+        <div class="bookmark-actions">
+          <button class="review-btn flagged" id="flagBtn">收藏不熟</button>
+          <button class="review-btn" id="unflagBtn">取消不熟字</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'anki_vocab_cards';
+    const FLAGGED_STORAGE_KEY = 'anki_vocab_flagged';
+    const PROGRESS_STORAGE_KEY = 'anki_vocab_progress';
+    const PLAN_STORAGE_KEY = 'anki_vocab_plan';
+
+    const DB_NAME = 'AnkiVocabDB';
+    const DB_VERSION = 1;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('kv')) {
+            db.createObjectStore('kv');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbSet(key, value) {
+      try {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('kv', 'readwrite');
+          const store = tx.objectStore('kv');
+          const req = store.put(value, key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.error('IndexedDB Write Error:', err);
+      }
+    }
+
+    async function dbGet(key) {
+      try {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('kv', 'readonly');
+          const store = tx.objectStore('kv');
+          const req = store.get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.error('IndexedDB Read Error:', err);
+        return null;
+      }
+    }
+
+    async function dbDel(key) {
+      try {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('kv', 'readwrite');
+          const store = tx.objectStore('kv');
+          const req = store.delete(key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.error('IndexedDB Delete Error:', err);
+      }
+    }
+
+    const state = {
+      cards: [],
+      reviewQueue: [],
+      flagged: [],
+      plan: null,
+      currentDay: 1,
+      initialReviewCount: 0,
+      stats: { again: 0, hard: 0, good: 0, easy: 0 },
+      flipped: false,
+      voices: [],
+    };
+
+    const els = {
+      clearBtn: document.getElementById('clearBtn'),
+      fileInput: document.getElementById('fileInput'),
+      status: document.getElementById('status'),
+      countStat: document.getElementById('countStat'),
+      indexStat: document.getElementById('indexStat'),
+      flaggedStat: document.getElementById('flaggedStat'),
+      progressText: document.getElementById('progressText'),
+      progressFill: document.getElementById('progressFill'),
+      againCount: document.getElementById('againCount'),
+      hardCount: document.getElementById('hardCount'),
+      goodCount: document.getElementById('goodCount'),
+      easyCount: document.getElementById('easyCount'),
+      flashcard: document.getElementById('flashcard'),
+      frontText: document.getElementById('frontText'),
+      backText: document.getElementById('backText'),
+      frontAudioBar: document.getElementById('frontAudioBar'),
+      backAudioBar: document.getElementById('backAudioBar'),
+      prevBtn: document.getElementById('prevBtn'),
+      flipBtn: document.getElementById('flipBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+      shuffleBtn: document.getElementById('shuffleBtn'),
+      restartBtn: document.getElementById('restartBtn'),
+      studyFlaggedBtn: document.getElementById('studyFlaggedBtn'),
+      againBtn: document.getElementById('againBtn'),
+      hardBtn: document.getElementById('hardBtn'),
+      goodBtn: document.getElementById('goodBtn'),
+      easyBtn: document.getElementById('easyBtn'),
+      flagBtn: document.getElementById('flagBtn'),
+      unflagBtn: document.getElementById('unflagBtn'),
+      reviewActions: document.getElementById('reviewActions'),
+      planDaysSelect: document.getElementById('planDaysSelect'),
+      generatePlanBtn: document.getElementById('generatePlanBtn'),
+      currentDaySelect: document.getElementById('currentDaySelect'),
+      loadDayBtn: document.getElementById('loadDayBtn'),
+    };
+
+    function setStatus(message, good = true) {
+      els.status.textContent = message;
+      els.status.style.color = good ? 'var(--muted)' : 'var(--danger)';
+    }
+
+    function cleanText(text) {
+      return String(text || '').replace(/^\uFEFF/, '').trim();
+    }
+
+    function normalizeBackText(text) {
+      return String(text || '').replace(/<br\s*\/?\>/gi, '\n').replace(/\r\n/g, '\n').trim();
+    }
+
+    function htmlToDisplay(text) {
+      return String(text || '').replace(/<br\s*\/?\>/gi, '\n').replace(/&nbsp;/g, ' ').trim();
+    }
+
+    function detectDelimiter(text) {
+      const sample = text.slice(0, 2000);
+      const commaCount = (sample.match(/,/g) || []).length;
+      const tabCount = (sample.match(/\t/g) || []).length;
+      const semiCount = (sample.match(/;/g) || []).length;
+      if (tabCount > commaCount && tabCount > semiCount) return '\t';
+      if (semiCount > commaCount && semiCount > tabCount) return ';';
+      return ',';
+    }
+
+    function parseCSV(text) {
+      text = cleanText(text);
+      const delimiter = detectDelimiter(text);
+      const rows = [];
+      let current = '';
+      let row = [];
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const next = text[i + 1];
+        if (char === '"') {
+          if (inQuotes && next === '"') { current += '"'; i++; }
+          else { inQuotes = !inQuotes; }
+        } else if (char === delimiter && !inQuotes) {
+          row.push(current); current = '';
+        } else if ((char === '\n' || char === '\r') && !inQuotes) {
+          if (char === '\r' && next === '\n') i++;
+          row.push(current);
+          if (row.some(cell => cell.trim() !== '')) rows.push(row);
+          row = []; current = '';
+        } else current += char;
+      }
+      if (current.length || row.length) {
+        row.push(current);
+        if (row.some(cell => cell.trim() !== '')) rows.push(row);
+      }
+
+      let startIndex = 0;
+      if (rows[0] && rows[0].length >= 2) {
+        const first = rows[0][0].trim().toLowerCase();
+        const second = rows[0][1].trim().toLowerCase();
+        if ((first === 'front' || first === '學習卡正面' || first === '正面') && 
+            (second === 'back' || second === '學習卡背面' || second === '背面')) {
+          startIndex = 1;
+        }
+      }
+
+      return rows.slice(startIndex)
+        .filter(r => r.length >= 2)
+        .map(r => ({
+          front: cleanText(r[0]),
+          back: normalizeBackText(r[1]),
+          level: r[2] ? cleanText(r[2]) : '未分類'
+        }))
+        .filter(card => card.front && card.back);
+    }
+
+    function parseJSON(text) {
+      text = cleanText(text);
+      const data = JSON.parse(text);
+      if (!Array.isArray(data)) throw new Error('JSON 必須是陣列格式');
+      return data.map(item => ({
+        front: cleanText(item.front || item.question || item['學習卡正面']),
+        back: normalizeBackText(item.back || item.answer || item['學習卡背面']),
+        level: cleanText(item.level || item['等級'] || '未分類') || '未分類',
+      })).filter(card => card.front && card.back);
+    }
+
+    function parseInput(text, format) {
+      if (!text.trim()) return [];
+      if (format === 'json') return parseJSON(text);
+      return parseCSV(text);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function extractTTS(text) {
+      const raw = String(text || '');
+      const tags = [];
+      const cleaned = raw.replace(/\{\{tts\s+([a-zA-Z_\-]+)\s*:\s*([\s\S]*?)\}\}/g, function(_, voice, content) {
+        const spoken = String(content || '').trim();
+        if (spoken) tags.push({ voice: voice || 'en_US', text: spoken });
+        return '';
+      });
+      return { cleaned: htmlToDisplay(cleaned), tags };
+    }
+
+    function formatCardHtml(text) {
+      const lines = htmlToDisplay(text).split('\n');
+      return '<div class="card-html">' + lines.map(function(line) {
+        const content = line.trim() ? escapeHtml(line) : '&nbsp;';
+        return '<div class="line">' + content + '</div>';
+      }).join('') + '</div>';
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return [];
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length) state.voices = voices;
+      return state.voices;
+    }
+
+    function resolveLang(voiceTag) {
+      const tag = String(voiceTag || '').toLowerCase();
+      if (tag.startsWith('en')) return 'en-US';
+      if (tag.startsWith('zh')) return 'zh-TW';
+      return 'en-US';
+    }
+
+    function getVoiceForLang(lang) {
+      const voices = state.voices.length ? state.voices : loadVoices();
+      const lower = String(lang).toLowerCase();
+      return voices.find(v => String(v.lang || '').toLowerCase() === lower)
+        || voices.find(v => String(v.lang || '').toLowerCase().startsWith(lower.split('-')[0]))
+        || null;
+    }
+
+    function unlockSpeech() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const warmup = new SpeechSynthesisUtterance(' ');
+        warmup.volume = 0;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(warmup);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function speakText(text, voiceTag = 'en_US') {
+      if (!('speechSynthesis' in window)) {
+        setStatus('這個瀏覽器不支援語音播放。', false);
+        return;
+      }
+      loadVoices();
+      const content = String(text || '').trim();
+      if (!content) return;
+      const utterance = new SpeechSynthesisUtterance(content);
+      utterance.rate = 0.96;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+      utterance.lang = resolveLang(voiceTag);
+      const matched = getVoiceForLang(utterance.lang);
+      if (matched) utterance.voice = matched;
+      window.speechSynthesis.cancel();
+      setTimeout(() => window.speechSynthesis.speak(utterance), 60);
+    }
+
+    function renderAudioBar(target, tags) {
+      target.innerHTML = '';
+      if (!tags.length) return;
+      tags.forEach((tag, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'tts-btn';
+        btn.type = 'button';
+        btn.textContent = '🔊 發音 ' + (idx + 1);
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          unlockSpeech();
+          speakText(tag.text, tag.voice);
+        });
+        target.appendChild(btn);
+      });
+    }
+
+    function sameCard(a, b) {
+      return a && b && a.front === b.front && a.back === b.back;
+    }
+
+    async function saveCardsToLocal() {
+      await dbSet(STORAGE_KEY, { cards: state.cards });
+    }
+
+    async function saveFlaggedToLocal() {
+      await dbSet(FLAGGED_STORAGE_KEY, state.flagged);
+    }
+
+    async function savePlanToLocal() {
+      await dbSet(PLAN_STORAGE_KEY, state.plan);
+    }
+
+    async function loadPlanFromLocal() {
+      const data = await dbGet(PLAN_STORAGE_KEY);
+      if (data && data.groups) {
+        state.plan = data;
+        renderPlanUI();
+      }
+    }
+
+    async function saveProgressToLocal() {
+      const data = {
+        reviewQueue: state.reviewQueue,
+        initialReviewCount: state.initialReviewCount,
+        stats: state.stats,
+        currentDay: state.currentDay
+      };
+      await dbSet(PROGRESS_STORAGE_KEY, data);
+    }
+
+    async function loadProgressFromLocal() {
+      const data = await dbGet(PROGRESS_STORAGE_KEY);
+      if (!data) return false;
+      try {
+        if (Array.isArray(data.reviewQueue)) {
+          state.reviewQueue = data.reviewQueue;
+          state.initialReviewCount = data.initialReviewCount || data.reviewQueue.length;
+          if (data.stats) state.stats = data.stats;
+          if (data.currentDay) state.currentDay = data.currentDay;
+          return true;
+        }
+      } catch (err) { console.error(err); }
+      return false;
+    }
+
+    async function loadFlaggedFromLocal() {
+      const data = await dbGet(FLAGGED_STORAGE_KEY);
+      if (data && Array.isArray(data)) {
+        state.flagged = data.filter(card => card && card.front && card.back);
+      }
+    }
+
+    async function loadCardsFromLocal() {
+      let data = await dbGet(STORAGE_KEY);
+      if (data && Array.isArray(data.cards) && data.cards.length > 0) {
+        state.cards = data.cards;
+        await loadPlanFromLocal();
+        const restoredProgress = await loadProgressFromLocal();
+        if (!restoredProgress) {
+          rebuildReviewQueue();
+        }
+        renderAll();
+        setStatus('已還原上次的學習進度。');
+      }
+    }
+
+    function generateRandomPlan() {
+      if (!state.cards.length) {
+        setStatus('請先匯入單字卡，再生成分組計畫。', false);
+        return;
+      }
+      const days = parseInt(els.planDaysSelect.value, 10);
+      const shuffled = [...state.cards];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      const groups = {};
+      for (let i = 1; i <= days; i++) groups[i] = [];
+
+      shuffled.forEach((card, index) => {
+        const day = (index % days) + 1;
+        groups[day].push(card);
+      });
+
+      state.plan = { totalDays: days, groups };
+      savePlanToLocal();
+      renderPlanUI();
+      loadDayCards(1);
+      setStatus(`已成功將 ${state.cards.length} 個單字隨機分組至 ${days} 天計畫！`);
+    }
+
+    function renderPlanUI() {
+      if (!state.plan || !state.plan.groups) {
+        els.currentDaySelect.disabled = true;
+        els.loadDayBtn.disabled = true;
+        els.currentDaySelect.innerHTML = '<option value="">請先生成計畫</option>';
+        return;
+      }
+
+      els.currentDaySelect.disabled = false;
+      els.loadDayBtn.disabled = false;
+      els.currentDaySelect.innerHTML = '';
+      for (let i = 1; i <= state.plan.totalDays; i++) {
+        const count = state.plan.groups[i] ? state.plan.groups[i].length : 0;
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `第 ${i} 天 (${count} 個單字)`;
+        if (i === state.currentDay) opt.selected = true;
+        els.currentDaySelect.appendChild(opt);
+      }
+    }
+
+    function loadDayCards(dayNum) {
+      if (!state.plan || !state.plan.groups || !state.plan.groups[dayNum]) return;
+      state.currentDay = dayNum;
+      
+      const baseCards = state.plan.groups[dayNum];
+      const combined = [...baseCards];
+
+      state.flagged.forEach(flaggedCard => {
+        if (!combined.some(c => sameCard(c, flaggedCard))) {
+          combined.push(flaggedCard);
+        }
+      });
+
+      rebuildReviewQueue(combined);
+      renderAll();
+      setStatus(`已載入第 ${dayNum} 天單字卡 (共 ${baseCards.length} 個基本單字 + 加強單字)。`);
+    }
+
+    function rebuildReviewQueue(customCards = null) {
+      const list = customCards || state.cards;
+      state.reviewQueue = list.map(card => ({ front: card.front, back: card.back, level: card.level || '未分類' }));
+      state.initialReviewCount = state.reviewQueue.length;
+      state.stats = { again: 0, hard: 0, good: 0, easy: 0 };
+      state.flipped = false;
+      saveProgressToLocal();
+    }
+
+    function getCurrentCard() {
+      return state.reviewQueue[0] || null;
+    }
+
+    function renderCard() {
+      const card = getCurrentCard();
+      if (!card) {
+        els.frontText.textContent = state.cards.length ? '本輪卡片已複習完畢' : '尚未載入卡片';
+        els.backText.textContent = state.cards.length ? '可點選「重新開始」或選擇其他天數學習。' : '匯入資料後，這裡會顯示解釋、搭配詞、例句和翻譯。';
+        els.frontAudioBar.innerHTML = '';
+        els.backAudioBar.innerHTML = '';
+        els.flashcard.classList.remove('flipped');
+        els.indexStat.textContent = '0 / 0';
+        return;
+      }
+      const frontData = extractTTS(card.front);
+      const backData = extractTTS(card.back);
+      els.frontText.innerHTML = formatCardHtml(frontData.cleaned);
+      els.backText.innerHTML = formatCardHtml(backData.cleaned);
+      renderAudioBar(els.frontAudioBar, frontData.tags);
+      renderAudioBar(els.backAudioBar, backData.tags);
+      els.flashcard.classList.toggle('flipped', state.flipped);
+      const reviewed = state.initialReviewCount - state.reviewQueue.length + 1;
+      els.indexStat.textContent = reviewed + ' / ' + state.initialReviewCount;
+    }
+
+    function renderStats() {
+      const remaining = state.reviewQueue.length;
+      const total = state.initialReviewCount;
+      const done = total - remaining;
+      els.countStat.textContent = state.cards.length;
+      els.flaggedStat.textContent = state.flagged.length;
+      els.progressText.textContent = '剩下卡片數量：' + remaining + ' / ' + total;
+      els.progressFill.style.width = total ? ((done / total) * 100).toFixed(1) + '%' : '0%';
+      els.againCount.textContent = state.stats.again;
+      els.hardCount.textContent = state.stats.hard;
+      els.goodCount.textContent = state.stats.good;
+      els.easyCount.textContent = state.stats.easy;
+      const disabled = remaining === 0;
+      els.prevBtn.disabled = disabled;
+      els.nextBtn.disabled = disabled;
+      els.flipBtn.disabled = disabled;
+      els.shuffleBtn.disabled = remaining < 2;
+      els.againBtn.disabled = disabled;
+      els.hardBtn.disabled = disabled;
+      els.goodBtn.disabled = disabled;
+      els.easyBtn.disabled = disabled;
+      els.flagBtn.disabled = disabled;
+      els.unflagBtn.disabled = disabled;
+      els.studyFlaggedBtn.disabled = state.flagged.length === 0;
+    }
+
+    function renderAll() {
+      renderStats();
+      renderCard();
+    }
+
+    function restartReviewSession() {
+      if (state.plan && state.plan.groups) {
+        loadDayCards(state.currentDay);
+      } else {
+        rebuildReviewQueue();
+      }
+      renderAll();
+      setStatus('已重新開始學習。');
+    }
+
+    function handleReview(action) {
+      const current = state.reviewQueue.shift();
+      if (!current) return;
+      state.flipped = false;
+      state.stats[action] += 1;
+
+      if (action === 'again' || action === 'hard') {
+        if (!state.flagged.some(item => sameCard(item, current))) {
+          state.flagged.push({ front: current.front, back: current.back, level: current.level || '未分類' });
+          saveFlaggedToLocal();
+        }
+      }
+
+      if (action === 'again') {
+        const pos = Math.min(1, state.reviewQueue.length);
+        state.reviewQueue.splice(pos, 0, current);
+      } else if (action === 'hard') {
+        const pos = Math.floor(state.reviewQueue.length / 2);
+        state.reviewQueue.splice(pos, 0, current);
+      } else if (action === 'good') {
+        state.reviewQueue.push(current);
+      }
+
+      saveProgressToLocal();
+      renderAll();
+    }
+
+    function flagCurrentCard() {
+      const card = getCurrentCard();
+      if (!card) return;
+      if (state.flagged.some(item => sameCard(item, card))) {
+        setStatus('這張卡已經收藏在不熟字卡清單。');
+        return;
+      }
+      state.flagged.push({ front: card.front, back: card.back, level: card.level || '未分類' });
+      saveFlaggedToLocal();
+      renderStats();
+      setStatus('已收藏目前字卡。');
+    }
+
+    function unflagCurrentCard() {
+      const card = getCurrentCard();
+      if (!card) return;
+      const before = state.flagged.length;
+      state.flagged = state.flagged.filter(item => !sameCard(item, card));
+      if (state.flagged.length === before) {
+        setStatus('這張卡目前不在不熟字卡清單。');
+        return;
+      }
+      saveFlaggedToLocal();
+      renderStats();
+      setStatus('已移除目前字卡的收藏。');
+    }
+
+    function studyFlaggedCards() {
+      if (!state.flagged.length) {
+        setStatus('目前沒有收藏任何不熟字卡。', false);
+        return;
+      }
+      rebuildReviewQueue(state.flagged);
+      renderAll();
+      setStatus('已切換至不熟字卡複習模式。');
+    }
+
+    els.generatePlanBtn.addEventListener('click', generateRandomPlan);
+    els.loadDayBtn.addEventListener('click', () => {
+      const day = parseInt(els.currentDaySelect.value, 10);
+      if (day) loadDayCards(day);
+    });
+
+    els.clearBtn.addEventListener('click', async function() {
+      state.cards = [];
+      state.reviewQueue = [];
+      state.flagged = [];
+      state.plan = null;
+      state.initialReviewCount = 0;
+      state.stats = { again: 0, hard: 0, good: 0, easy: 0 };
+      state.flipped = false;
+      await dbDel(STORAGE_KEY);
+      await dbDel(FLAGGED_STORAGE_KEY);
+      await dbDel(PROGRESS_STORAGE_KEY);
+      await dbDel(PLAN_STORAGE_KEY);
+      localStorage.clear();
+      renderPlanUI();
+      renderAll();
+      setStatus('已清空所有資料。');
+    });
+
+    els.prevBtn.addEventListener('click', function() {
+      if (!state.reviewQueue.length) return;
+      const last = state.reviewQueue.pop();
+      state.reviewQueue.unshift(last);
+      state.flipped = false;
+      saveProgressToLocal();
+      renderAll();
+    });
+    els.nextBtn.addEventListener('click', function() {
+      if (!state.reviewQueue.length) return;
+      const first = state.reviewQueue.shift();
+      state.reviewQueue.push(first);
+      state.flipped = false;
+      saveProgressToLocal();
+      renderAll();
+    });
+    els.flipBtn.addEventListener('click', function() {
+      if (!state.reviewQueue.length) return;
+      state.flipped = !state.flipped;
+      renderCard();
+    });
+    els.shuffleBtn.addEventListener('click', function() {
+      for (let i = state.reviewQueue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.reviewQueue[i], state.reviewQueue[j]] = [state.reviewQueue[j], state.reviewQueue[i]];
+      }
+      state.flipped = false;
+      saveProgressToLocal();
+      renderAll();
+      setStatus('卡片已重新洗牌。');
+    });
+
+    els.restartBtn.addEventListener('click', restartReviewSession);
+    els.studyFlaggedBtn.addEventListener('click', studyFlaggedCards);
+    els.againBtn.addEventListener('click', function() { handleReview('again'); });
+    els.hardBtn.addEventListener('click', function() { handleReview('hard'); });
+    els.goodBtn.addEventListener('click', function() { handleReview('good'); });
+    els.easyBtn.addEventListener('click', function() { handleReview('easy'); });
+    els.flagBtn.addEventListener('click', flagCurrentCard);
+    els.unflagBtn.addEventListener('click', unflagCurrentCard);
+
+    els.flashcard.addEventListener('click', function() {
+      if (!state.reviewQueue.length) return;
+      state.flipped = !state.flipped;
+      renderCard();
+    });
+
+    async function readFileWithSmartEncoding(file) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let text = new TextDecoder('utf-8').decode(bytes);
+      if (text.includes('\uFFFD')) {
+        try {
+          const big5Text = new TextDecoder('big5').decode(bytes);
+          if (!big5Text.includes('\uFFFD')) text = big5Text;
+        } catch (e) {}
+      }
+      return text;
+    }
+
+    els.fileInput.addEventListener('change', async function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await readFileWithSmartEncoding(file);
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        let format = 'csv';
+        if (ext === 'json') format = 'json';
+        
+        const cards = parseInput(text, format);
+        if (!cards.length) {
+          setStatus('檔案解析失敗：未找到有效卡片，請檢查內容格式。', false);
+          return;
+        }
+        state.cards = cards.map(card => ({ ...card, level: card.level || '未分類' }));
+        rebuildReviewQueue();
+        await saveCardsToLocal();
+        renderAll();
+        setStatus('已成功匯入 ' + cards.length + ' 張卡片。');
+      } catch (err) {
+        console.error(err);
+        setStatus('讀取檔案失敗：' + err.message, false);
+      } finally {
+        event.target.value = '';
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      const tag = e.target.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') els.prevBtn.click();
+      if (e.key === 'ArrowRight') els.nextBtn.click();
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        els.flipBtn.click();
+      }
+      if (e.key === '1') els.againBtn.click();
+      if (e.key === '2') els.hardBtn.click();
+      if (e.key === '3') els.goodBtn.click();
+      if (e.key === '4') els.easyBtn.click();
+      if (e.key === '5') els.flagBtn.click();
+    });
+
+    (async function init() {
+      renderAll();
+      await loadFlaggedFromLocal();
+      await loadCardsFromLocal();
+    })();
+  </script>
+</body>
+</html>
